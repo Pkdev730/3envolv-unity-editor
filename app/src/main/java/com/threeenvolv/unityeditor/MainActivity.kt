@@ -535,9 +535,8 @@ class MainActivity : Activity() {
 
                     assetInfo.text = assetInfo.text.toString() + extra
 
-                    // ---- NOVO: Object Table via SerializedFileParser ----
-                    val parser = SerializedFileParser(bytes)
-                    val res = parser.parse()
+                    val sfParser = SerializedFileParser(bytes)
+                    val res = sfParser.parse()
 
                     if (res.error != null) {
                         assetInfo.text = assetInfo.text.toString() +
@@ -546,16 +545,16 @@ class MainActivity : Activity() {
                         val table = StringBuilder()
                         table.append("\n\nOBJECT TABLE\n")
                         table.append("BigIDs: ${res.bigIdEnabled}\n")
-                        table.append("Types: ${res.types.size}  Objects: ${res.objects.size}\n")
-                        table.append("PathID               TypeID  Size      Offset     Class\n")
+                        table.append("Types: ${res.types.size}  Objects: ${res.objects.size}\n\n")
+                        table.append("PathID               Type         Size      Offset     Name\n")
                         res.objects.sortedBy { it.pathId }.take(200).forEach { o ->
                             table.append(
-                                "%-20d %-7d %-9d %-10d %s\n".format(
+                                "%-20d %-12s %-9d %-10d %s\n".format(
                                     o.pathId,
-                                    o.typeId,
+                                    o.type?.className ?: "?",
                                     o.byteSize,
                                     o.byteStart,
-                                    o.type?.classId?.toString() ?: "?"
+                                    o.name
                                 )
                             )
                         }
@@ -634,18 +633,33 @@ class MainActivity : Activity() {
             return "Textura KTX (não pré-visualizada)"
         if (extension in listOf("png", "jpg", "jpeg", "webp", "bmp", "gif"))
             return "Possível imagem .$extension (assinatura não confirmada)"
+
+        if (looksLikeSerializedFile(bytes)) {
+            return "SerializedFile Unity"
+        }
+
         if (extension == "ress" || path.contains("texture", true) || path.contains("image", true))
             return "Possível recurso de textura / Texture2D"
 
-        if (bytes.size >= 4) {
-            val bigEndian = (u(0).toLong() shl 24) or (u(1).toLong() shl 16) or
-                (u(2).toLong() shl 8) or u(3).toLong()
-            if (extension in listOf("assets", "assetbundle", "resource") &&
-                bigEndian in 16..bytes.size.toLong()) {
-                return "Possível SerializedFile Unity"
-            }
-        }
         return "Binário desconhecido"
+    }
+
+    private fun looksLikeSerializedFile(bytes: ByteArray): Boolean {
+        if (bytes.size < 48) return false
+        fun u(i: Int) = bytes[i].toInt() and 0xFF
+        fun i32be(i: Int): Int =
+            (u(i) shl 24) or (u(i + 1) shl 16) or (u(i + 2) shl 8) or u(i + 3)
+
+        val metadataSize = i32be(0).toLong() and 0xFFFFFFFFL
+        val fileSize = i32be(4).toLong() and 0xFFFFFFFFL
+        val version = i32be(8)
+        val dataOffset = i32be(12).toLong() and 0xFFFFFFFFL
+
+        if (version !in 15..30) return false
+        if (fileSize <= 0 || fileSize > bytes.size.toLong() + 1024) return false
+        if (metadataSize <= 0 || metadataSize > bytes.size.toLong()) return false
+        if (dataOffset <= 0 || dataOffset > bytes.size.toLong()) return false
+        return true
     }
 
     private fun prepareExport() {
