@@ -4,7 +4,10 @@ package com.threeenvolv.unityeditor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** Leitor defensivo do cabeçalho SerializedFile. */
+/**
+ * Leitor defensivo do cabeçalho SerializedFile.
+ * Faz validações antes de interpretar os campos.
+ */
 data class SerializedFileHeader(
     val metadataSize: Long,
     val fileSize: Long,
@@ -20,117 +23,174 @@ data class SerializedFileHeader(
 object SerializedFileInspector {
 
     fun inspect(bytes: ByteArray): SerializedFileHeader {
-        require(bytes.size >= 16) {
+
+        require(bytes.size >= 20) {
             "Arquivo pequeno demais para um SerializedFile."
         }
 
-        fun u32be(p: Int): Long {
-            require(p >= 0 && p + 4 <= bytes.size) {
+        fun u32be(position: Int): Long {
+
+            require(
+                position >= 0 &&
+                position.toLong() + 4 <= bytes.size.toLong()
+            ) {
                 "Cabeçalho SerializedFile truncado."
             }
 
-            return ByteBuffer.wrap(bytes, p, 4)
+            return ByteBuffer.wrap(bytes, position, 4)
                 .order(ByteOrder.BIG_ENDIAN)
                 .int.toLong() and 0xffffffffL
         }
 
-        var metadata = u32be(0)
-        var fileSize = u32be(4)
-        var version = u32be(8)
-        var dataOffset = u32be(12)
+        fun i64be(position: Int): Long {
 
-        var headerSize = 16
-
-        require(bytes.size >= 20) {
-            "Cabeçalho estendido truncado."
-        }
-
-        var endianByte = bytes[16].toInt() and 255
-        headerSize = 20
-
-        // Unity SerializedFile usa cabeçalho estendido para versões modernas (>=22).
-        if (version >= 22) {
-            require(bytes.size >= 48) {
-                "Cabeçalho v22 truncado."
+            require(
+                position >= 0 &&
+                position.toLong() + 8 <= bytes.size.toLong()
+            ) {
+                "Campo de 64 bits fora dos limites."
             }
 
-            metadata = u32be(20)
-            fileSize = readLongBE(bytes, 24)
-            dataOffset = readLongBE(bytes, 32)
-            version = u32be(40)
+            return ByteBuffer.wrap(bytes, position, 8)
+                .order(ByteOrder.BIG_ENDIAN)
+                .long
+        }
 
-            endianByte = bytes[16].toInt() and 255
+        var metadataSize = u32be(0)
+        var fileSize = u32be(4)
+        val formatVersion = u32be(8)
+        var dataOffset = u32be(12)
+
+        val endianByte = bytes[16].toInt() and 255
+
+        var headerSize = 20
+
+        require(formatVersion in 1..100) {
+            "Versão de formato inválida: $formatVersion"
+        }
+
+        /*
+         * Formatos modernos (v22+) possuem campos
+         * estendidos de tamanho e offset.
+         */
+        if (formatVersion >= 22) {
+
+            require(bytes.size >= 48) {
+                "Cabeçalho SerializedFile v22 truncado."
+            }
+
+            metadataSize = u32be(20)
+            fileSize = i64be(24)
+            dataOffset = i64be(32)
+
             headerSize = 48
         }
 
-        require(version in 1..100) {
-            "Versão de formato inválida: $version"
-        }
-
-        require(fileSize in headerSize.toLong()..bytes.size.toLong()) {
+        require(
+            fileSize >= headerSize.toLong() &&
+            fileSize <= bytes.size.toLong()
+        ) {
             "Tamanho declarado não corresponde ao arquivo selecionado."
         }
 
-        require(
-            metadata <= fileSize &&
-            dataOffset in headerSize.toLong()..fileSize
-        ) {
-            "Offsets do cabeçalho fora dos limites."
+        require(metadataSize <= fileSize) {
+            "Tamanho dos metadados inválido."
         }
 
-        val order = if (endianByte == 0) {
+        require(
+            dataOffset >= headerSize.toLong() &&
+            dataOffset <= fileSize
+        ) {
+            "Offset dos dados fora dos limites."
+        }
+
+        val byteOrder = if (endianByte == 0) {
             ByteOrder.LITTLE_ENDIAN
         } else {
             ByteOrder.BIG_ENDIAN
         }
 
-        var p = headerSize
-        var unity: String? = null
-        var platform: Long? = null
-        var typeTree: Boolean? = null
+        var position = headerSize
 
-        if (version >= 7 && p < bytes.size) {
-            // Procura o terminador nulo sem usar indexOf com parâmetros inválidos.
-            var end = p
+        var unityVersion: String? = null
+        var targetPlatform: Long? = null
+        var enableTypeTree: Boolean? = null
 
-            while (end < bytes.size && bytes[end] != 0.toByte()) {
-                end++
+        /*
+         * Versão Unity em texto, terminada em zero.
+         */
+        if (formatVersion >= 7 && position < fileSize.toInt()) {
+
+            val start = position
+
+            while (
+                position < fileSize.toInt() &&
+                position - start <= 256 &&
+                bytes[position].toInt() != 0
+            ) {
+                position++
             }
 
-            if (end < bytes.size && end > p && end - p <= 256) {
-                unity = String(bytes, p, end - p, Charsets.UTF_8)
-                p = end + 1
+            if (
+                position < fileSize.toInt() &&
+                position > start &&
+                position - start <= 256
+            ) {
+
+                unityVersion = String(
+                    bytes,
+                    start,
+                    position - start,
+                    Charsets.UTF_8
+                )
+
+                position++
             }
         }
 
-        if (version >= 8 && p + 4 <= bytes.size) {
-            platform = ByteBuffer.wrap(bytes, p, 4)
-                .order(order)
-                .int.toLong()
+        /*
+         * Plataforma de destino.
+         */
+        if (
+            formatVersion >= 8 &&
+            position.toLong() + 4 <= fileSize
+        ) {
 
-            p += 4
+            targetPlatform = ByteBuffer.wrap(
+                bytes,
+                position,
+                4
+            ).order(byteOrder).int.toLong()
+
+            position += 4
         }
 
-        if (version >= 13 && p < bytes.size) {
-            typeTree = bytes[p].toInt() != 0
+        /*
+         * Indicador de Type Tree.
+         */
+        if (
+            formatVersion >= 13 &&
+            position < fileSize.toInt()
+        ) {
+
+            enableTypeTree = bytes[position].toInt() != 0
         }
 
         return SerializedFileHeader(
-            metadata,
-            fileSize,
-            version,
-            dataOffset,
-            if (endianByte == 0) "Little-endian" else "Big-endian",
-            unity,
-            platform,
-            typeTree,
-            headerSize
+            metadataSize = metadataSize,
+            fileSize = fileSize,
+            formatVersion = formatVersion,
+            dataOffset = dataOffset,
+            endian = if (endianByte == 0) {
+                "Little-endian"
+            } else {
+                "Big-endian"
+            },
+            unityVersion = unityVersion,
+            targetPlatform = targetPlatform,
+            enableTypeTree = enableTypeTree,
+            headerSize = headerSize
         )
     }
-
-    private fun readLongBE(b: ByteArray, p: Int): Long {
-        return ByteBuffer.wrap(b, p, 8)
-            .order(ByteOrder.BIG_ENDIAN)
-            .long
-    }
 }
+
