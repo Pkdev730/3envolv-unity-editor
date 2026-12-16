@@ -919,7 +919,7 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
 
             status.text = "Falha na leitura"
-            details.text = e.message ?: "Erro desconhecido"
+            details.text = "${e.javaClass.name}\n${e.message}\n${e.stackTraceToString()}"
 
             parsed = null
             parser = null
