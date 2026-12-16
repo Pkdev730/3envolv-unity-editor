@@ -330,7 +330,7 @@ class MainActivity : Activity() {
 
         body.addView(label("3ENVOLV", 13f, green, true))
         body.addView(label("UNITY EDITOR", 27f, Color.WHITE, true))
-        body.addView(label("BUNDLE & ASSET INSPECTOR  •  v0.6.0", 10f, muted))
+        body.addView(label("BUNDLE & ASSET INSPECTOR  •  v0.6.1", 10f, muted))
         space(body, 18)
 
         val file = card()
@@ -647,19 +647,23 @@ class MainActivity : Activity() {
     private fun looksLikeSerializedFile(bytes: ByteArray): Boolean {
         if (bytes.size < 48) return false
         fun u(i: Int) = bytes[i].toInt() and 0xFF
-        fun i32be(i: Int): Int =
-            (u(i) shl 24) or (u(i + 1) shl 16) or (u(i + 2) shl 8) or u(i + 3)
+        fun be(i: Int): Int = (u(i) shl 24) or (u(i + 1) shl 16) or (u(i + 2) shl 8) or u(i + 3)
+        fun le(i: Int): Int = u(i) or (u(i + 1) shl 8) or (u(i + 2) shl 16) or (u(i + 3) shl 24)
 
-        val metadataSize = i32be(0).toLong() and 0xFFFFFFFFL
-        val fileSize = i32be(4).toLong() and 0xFFFFFFFFL
-        val version = i32be(8)
-        val dataOffset = i32be(12).toLong() and 0xFFFFFFFFL
+        for (fn in listOf(::be, ::le)) {
+            val meta = fn(0).toLong() and 0xFFFFFFFFL
+            val fileSize = fn(4).toLong() and 0xFFFFFFFFL
+            val version = fn(8)
+            val dataOffset = fn(12).toLong() and 0xFFFFFFFFL
 
-        if (version !in 15..30) return false
-        if (fileSize <= 0 || fileSize > bytes.size.toLong() + 1024) return false
-        if (metadataSize <= 0 || metadataSize > bytes.size.toLong()) return false
-        if (dataOffset <= 0 || dataOffset > bytes.size.toLong()) return false
-        return true
+            if (version in 15..30 &&
+                fileSize in 1..(bytes.size.toLong() + 4096) &&
+                meta in 1..bytes.size.toLong() &&
+                dataOffset in 1..bytes.size.toLong()) {
+                return true
+            }
+        }
+        return false
     }
 
     private fun prepareExport() {
