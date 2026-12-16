@@ -330,7 +330,7 @@ class MainActivity : Activity() {
 
         body.addView(label("3ENVOLV", 13f, green, true))
         body.addView(label("UNITY EDITOR", 27f, Color.WHITE, true))
-        body.addView(label("BUNDLE & ASSET INSPECTOR  •  v0.6.1", 10f, muted))
+        body.addView(label("BUNDLE & ASSET INSPECTOR  •  v0.6.2", 10f, muted))
         space(body, 18)
 
         val file = card()
@@ -648,15 +648,33 @@ class MainActivity : Activity() {
         if (bytes.size < 48) return false
         fun u(i: Int) = bytes[i].toInt() and 0xFF
         fun be(i: Int): Int = (u(i) shl 24) or (u(i + 1) shl 16) or (u(i + 2) shl 8) or u(i + 3)
+        fun be64(i: Int): Long {
+            var v = 0L
+            for (j in 0 until 8) v = (v shl 8) or (u(i + j).toLong() and 0xFF)
+            return v
+        }
         fun le(i: Int): Int = u(i) or (u(i + 1) shl 8) or (u(i + 2) shl 16) or (u(i + 3) shl 24)
 
+        // Layout v22 (Unity 2022): version em BE no offset 8, metadata em 20, fileSize em 24, dataOffset em 32
+        val versionBe = be(8)
+        if (versionBe in 22..30) {
+            val meta = be(20).toLong() and 0xFFFFFFFFL
+            val fileSize = be64(24)
+            val dataOffset = be64(32)
+            if (meta in 1..bytes.size.toLong() &&
+                fileSize in 1..(bytes.size.toLong() + 4096) &&
+                dataOffset in 1..bytes.size.toLong()) {
+                return true
+            }
+        }
+
+        // Layout clássico (v17–v21) em BE ou LE
         for (fn in listOf(::be, ::le)) {
             val meta = fn(0).toLong() and 0xFFFFFFFFL
             val fileSize = fn(4).toLong() and 0xFFFFFFFFL
             val version = fn(8)
             val dataOffset = fn(12).toLong() and 0xFFFFFFFFL
-
-            if (version in 15..30 &&
+            if (version in 15..21 &&
                 fileSize in 1..(bytes.size.toLong() + 4096) &&
                 meta in 1..bytes.size.toLong() &&
                 dataOffset in 1..bytes.size.toLong()) {

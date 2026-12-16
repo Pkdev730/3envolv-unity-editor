@@ -79,10 +79,9 @@ class SerializedFileParser(private val bytes: ByteArray) {
         }
     }
 
-    // ---------- Header ----------
-
     private fun readHeader(): Header {
-        val version = readI32LE(8).let { if (it in 1..50) it else readI32LE(12) }
+        val versionBe = readI32BE(8)
+        val version = if (versionBe in 1..50) versionBe else readI32LE(8)
         val metadataSize: Long
         val fileSize: Long
         val dataOffset: Long
@@ -106,8 +105,6 @@ class SerializedFileParser(private val bytes: ByteArray) {
         val order = if (endianByte == 1) ByteOrder.BIG_ENDIAN else ByteOrder.LITTLE_ENDIAN
         return Header(version, metadataSize, fileSize, dataOffset, order, headerSize, headerSize)
     }
-
-    // ---------- Types ----------
 
     private fun readTypes(h: Header, buffer: ByteBuffer): Pair<Boolean, List<TypeEntry>> {
         var bigIds = false
@@ -183,8 +180,6 @@ class SerializedFileParser(private val bytes: ByteArray) {
         return rebuild(root)
     }
 
-    // ---------- Object Table ----------
-
     private fun readObjectTable(h: Header, buffer: ByteBuffer, types: List<TypeEntry>): List<ObjectEntry> {
         val count = buffer.int
         if (count <= 0 || count > 10_000_000) return emptyList()
@@ -228,13 +223,17 @@ class SerializedFileParser(private val bytes: ByteArray) {
         return String(bytes, dataOffset + 4, size, Charsets.UTF_8)
     }
 
-    // ---------- Primitivos ----------
-
     private fun readI32LE(off: Int): Int =
         (bytes[off].toInt() and 0xFF) or
         ((bytes[off + 1].toInt() and 0xFF) shl 8) or
         ((bytes[off + 2].toInt() and 0xFF) shl 16) or
         ((bytes[off + 3].toInt() and 0xFF) shl 24)
+
+    private fun readI32BE(off: Int): Int =
+        ((bytes[off].toInt() and 0xFF) shl 24) or
+        ((bytes[off + 1].toInt() and 0xFF) shl 16) or
+        ((bytes[off + 2].toInt() and 0xFF) shl 8) or
+        (bytes[off + 3].toInt() and 0xFF)
 
     private fun readU32BE(off: Int): Long =
         ((bytes[off].toLong() and 0xFF) shl 24) or
