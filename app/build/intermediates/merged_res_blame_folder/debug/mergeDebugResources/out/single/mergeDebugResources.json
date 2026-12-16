@@ -1,0 +1,10 @@
+[
+    {
+        "merged": "com.threeenvolv.unityeditor.app-debug-4:/drawable_panel.xml.flat",
+        "source": "com.threeenvolv.unityeditor.app-main-6:/drawable/panel.xml"
+    },
+    {
+        "merged": "com.threeenvolv.unityeditor.app-debug-4:/drawable_action_button.xml.flat",
+        "source": "com.threeenvolv.unityeditor.app-main-6:/drawable/action_button.xml"
+    }
+]

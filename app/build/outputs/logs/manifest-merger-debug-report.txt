@@ -1,0 +1,51 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:1:1-10:12
+INJECTED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:1:1-10:12
+INJECTED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:1:1-10:12
+INJECTED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:1:1-10:12
+	package
+		INJECTED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml
+	android:versionName
+		INJECTED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml
+	android:versionCode
+		INJECTED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:1:11-69
+application
+ADDED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:2:5-9:19
+INJECTED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:2:5-9:19
+	android:extractNativeLibs
+		INJECTED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml
+	android:supportsRtl
+		ADDED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:2:115-141
+	android:label
+		ADDED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:2:50-86
+	android:allowBackup
+		ADDED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:2:87-114
+	android:theme
+		ADDED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:2:18-49
+activity#com.threeenvolv.unityeditor.MainActivity
+ADDED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:3:9-8:20
+	android:exported
+		ADDED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:3:48-71
+	android:name
+		ADDED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:3:19-47
+intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:4:13-7:29
+action#android.intent.action.MAIN
+ADDED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:5:17-68
+	android:name
+		ADDED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:5:25-66
+category#android.intent.category.LAUNCHER
+ADDED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:6:17-76
+	android:name
+		ADDED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:6:27-74
+uses-sdk
+INJECTED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml
+INJECTED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml

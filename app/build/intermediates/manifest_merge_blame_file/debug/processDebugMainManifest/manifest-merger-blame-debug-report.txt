@@ -1,0 +1,42 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.threeenvolv.unityeditor"
+4    android:versionCode="4"
+5    android:versionName="0.4.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="23"
+9        android:targetSdkVersion="35" />
+10
+11    <application
+11-->/storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:2:5-9:19
+12        android:allowBackup="false"
+12-->/storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:2:87-114
+13        android:debuggable="true"
+14        android:extractNativeLibs="false"
+15        android:label="3ENVOLV UNITY EDITOR"
+15-->/storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:2:50-86
+16        android:supportsRtl="true"
+16-->/storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:2:115-141
+17        android:theme="@style/AppTheme" >
+17-->/storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:2:18-49
+18        <activity
+18-->/storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:3:9-8:20
+19            android:name="com.threeenvolv.unityeditor.MainActivity"
+19-->/storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:3:19-47
+20            android:exported="true" >
+20-->/storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:3:48-71
+21            <intent-filter>
+21-->/storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:4:13-7:29
+22                <action android:name="android.intent.action.MAIN" />
+22-->/storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:5:17-68
+22-->/storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:5:25-66
+23
+24                <category android:name="android.intent.category.LAUNCHER" />
+24-->/storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:6:17-76
+24-->/storage/emulated/0/Download/3envolv_unity_editor/app/src/main/AndroidManifest.xml:6:27-74
+25            </intent-filter>
+26        </activity>
+27    </application>
+28
+29</manifest>

@@ -1,0 +1,19 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+android {
+    namespace 'com.threeenvolv.unityeditor'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.threeenvolv.unityeditor'
+        minSdk 23
+        targetSdk 35
+        versionCode 4
+        versionName '0.4.0'
+    }
+}
+
+dependencies {
+    implementation 'org.lz4:lz4-java:1.8.0'
+}
