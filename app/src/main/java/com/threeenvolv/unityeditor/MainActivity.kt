@@ -147,7 +147,11 @@ class UnityFsParser(private val data: ByteArray) {
         val infoStart = if (infoAtEnd) {
             data.size - compressedInfoSize
         } else {
-            pos
+            if ((flags and 0x200) != 0) {
+                (pos + 15) and -16
+            } else {
+                pos
+            }
         }
 
         require(
