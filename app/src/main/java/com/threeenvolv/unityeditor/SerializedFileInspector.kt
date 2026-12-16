@@ -1,13 +1,8 @@
-
 package com.threeenvolv.unityeditor
 
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * Leitor defensivo do cabeçalho SerializedFile.
- * Faz validações antes de interpretar os campos.
- */
 data class SerializedFileHeader(
     val metadataSize: Long,
     val fileSize: Long,
@@ -29,7 +24,6 @@ object SerializedFileInspector {
         }
 
         fun u32be(position: Int): Long {
-
             require(
                 position >= 0 &&
                 position.toLong() + 4 <= bytes.size.toLong()
@@ -43,7 +37,6 @@ object SerializedFileInspector {
         }
 
         fun i64be(position: Int): Long {
-
             require(
                 position >= 0 &&
                 position.toLong() + 8 <= bytes.size.toLong()
@@ -69,12 +62,7 @@ object SerializedFileInspector {
             "Versão de formato inválida: $formatVersion"
         }
 
-        /*
-         * Formatos modernos (v22+) possuem campos
-         * estendidos de tamanho e offset.
-         */
         if (formatVersion >= 22) {
-
             require(bytes.size >= 48) {
                 "Cabeçalho SerializedFile v22 truncado."
             }
@@ -111,16 +99,11 @@ object SerializedFileInspector {
         }
 
         var position = headerSize
-
         var unityVersion: String? = null
         var targetPlatform: Long? = null
         var enableTypeTree: Boolean? = null
 
-        /*
-         * Versão Unity em texto, terminada em zero.
-         */
         if (formatVersion >= 7 && position < fileSize.toInt()) {
-
             val start = position
 
             while (
@@ -136,26 +119,21 @@ object SerializedFileInspector {
                 position > start &&
                 position - start <= 256
             ) {
-
                 unityVersion = String(
                     bytes,
                     start,
                     position - start,
-                    Charsets.UTF_8
+                    Charsets.US_ASCII
                 )
 
                 position++
             }
         }
 
-        /*
-         * Plataforma de destino.
-         */
         if (
             formatVersion >= 8 &&
             position.toLong() + 4 <= fileSize
         ) {
-
             targetPlatform = ByteBuffer.wrap(
                 bytes,
                 position,
@@ -165,14 +143,10 @@ object SerializedFileInspector {
             position += 4
         }
 
-        /*
-         * Indicador de Type Tree.
-         */
         if (
             formatVersion >= 13 &&
             position < fileSize.toInt()
         ) {
-
             enableTypeTree = bytes[position].toInt() != 0
         }
 
@@ -193,4 +167,3 @@ object SerializedFileInspector {
         )
     }
 }
-

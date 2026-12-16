@@ -65,12 +65,11 @@ class UnityFsParser(private val data: ByteArray) {
 
         need(1)
 
-        val value = String(
-            data,
-            start,
-            pos - start,
-            Charsets.UTF_8
-        )
+        val value = Charsets.UTF_8.newDecoder()
+            .onMalformedInput(java.nio.charset.CodingErrorAction.REPLACE)
+            .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPLACE)
+            .decode(java.nio.ByteBuffer.wrap(data, start, pos - start))
+            .toString()
 
         pos++
         return value
@@ -257,12 +256,11 @@ class UnityFsParser(private val data: ByteArray) {
 
             qNeed(1)
 
-            val path = String(
-                info,
-                start,
-                q - start,
-                Charsets.UTF_8
-            )
+            val path = Charsets.UTF_8.newDecoder()
+                .onMalformedInput(java.nio.charset.CodingErrorAction.REPLACE)
+                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPLACE)
+                .decode(java.nio.ByteBuffer.wrap(info, start, q - start))
+                .toString()
 
             q++
 
