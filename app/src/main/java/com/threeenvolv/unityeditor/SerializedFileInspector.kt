@@ -20,16 +20,21 @@ object SerializedFileInspector {
     fun inspect(bytes: ByteArray): SerializedFileHeader {
 
         require(bytes.size >= 20) {
-            "Arquivo pequeno demais para um SerializedFile."
+            "Arquivo pequeno demais para SerializedFile."
+        }
+
+        fun check(position: Int, length: Int) {
+            require(
+                position >= 0 &&
+                length >= 0 &&
+                position.toLong() + length <= bytes.size.toLong()
+            ) {
+                "Campo fora dos limites do arquivo."
+            }
         }
 
         fun u32be(position: Int): Long {
-            require(
-                position >= 0 &&
-                position.toLong() + 4 <= bytes.size.toLong()
-            ) {
-                "Cabeçalho SerializedFile truncado."
-            }
+            check(position, 4)
 
             return ByteBuffer.wrap(bytes, position, 4)
                 .order(ByteOrder.BIG_ENDIAN)
@@ -37,51 +42,93 @@ object SerializedFileInspector {
         }
 
         fun i64be(position: Int): Long {
-            require(
-                position >= 0 &&
-                position.toLong() + 8 <= bytes.size.toLong()
-            ) {
-                "Campo de 64 bits fora dos limites."
-            }
+            check(position, 8)
 
             return ByteBuffer.wrap(bytes, position, 8)
                 .order(ByteOrder.BIG_ENDIAN)
                 .long
         }
 
-        var metadataSize = u32be(0)
-        var fileSize = u32be(4)
-        val formatVersion = u32be(8)
-        var dataOffset = u32be(12)
+        fun readInt(position: Int, order: ByteOrder): Long {
+            check(position, 4)
 
-        val endianByte = bytes[16].toInt() and 255
-
-        var headerSize = 20
-
-        require(formatVersion in 1..100) {
-            "Versão de formato inválida: $formatVersion"
+            return ByteBuffer.wrap(bytes, position, 4)
+                .order(order)
+                .int.toLong()
         }
 
-        if (formatVersion >= 22) {
-            require(bytes.size >= 48) {
-                "Cabeçalho SerializedFile v22 truncado."
-            }
+        var metadataSize = u32be(0)
+        var fileSize = u32be(4)
+
+        val version = u32be(8)
+        var dataOffset = u32be(12)
+
+        require(version in 1..50) {
+            "Versão SerializedFile desconhecida: $version"
+        }
+
+        val headerSize: Int
+        val endianByte: Int
+
+        if (version >= 22) {
+
+            check(0, 48)
+
+            headerSize = 48
 
             metadataSize = u32be(20)
             fileSize = i64be(24)
             dataOffset = i64be(32)
 
-            headerSize = 48
+            endianByte = bytes[16].toInt() and 255
+
+        } else {
+
+            headerSize = 20
+
+            if (version >= 9) {
+
+                endianByte = bytes[16].toInt() and 255
+
+            } else {
+
+                // Formato antigo: endian fica antes dos metadados.
+                if (fileSize == 0xffffffffL) {
+                    fileSize = bytes.size.toLong()
+                }
+
+                val metadataStart = fileSize - metadataSize
+
+                require(
+                    metadataStart > headerSize &&
+                    metadataStart <= bytes.size
+                ) {
+                    "Posição dos metadados antigos inválida."
+                }
+
+                endianByte =
+                    bytes[(metadataStart - 1).toInt()].toInt() and 255
+            }
+        }
+
+        require(endianByte == 0 || endianByte == 1) {
+            "Indicador Endian inválido: $endianByte"
+        }
+
+        if (fileSize == 0xffffffffL) {
+            fileSize = bytes.size.toLong()
         }
 
         require(
             fileSize >= headerSize.toLong() &&
             fileSize <= bytes.size.toLong()
         ) {
-            "Tamanho declarado não corresponde ao arquivo selecionado."
+            "Tamanho declarado incompatível com o arquivo."
         }
 
-        require(metadataSize <= fileSize) {
+        require(
+            metadataSize <= fileSize
+        ) {
             "Tamanho dos metadados inválido."
         }
 
@@ -89,7 +136,7 @@ object SerializedFileInspector {
             dataOffset >= headerSize.toLong() &&
             dataOffset <= fileSize
         ) {
-            "Offset dos dados fora dos limites."
+            "Data Offset inválido."
         }
 
         val byteOrder = if (endianByte == 0) {
@@ -98,62 +145,64 @@ object SerializedFileInspector {
             ByteOrder.BIG_ENDIAN
         }
 
-        var position = headerSize
         var unityVersion: String? = null
         var targetPlatform: Long? = null
         var enableTypeTree: Boolean? = null
 
-        if (formatVersion >= 7 && position < fileSize.toInt()) {
-            val start = position
+        // Os metadados antigos ficam em posição diferente.
+        // A interpretação completa será feita pelo parser específico.
+        if (version >= 9) {
 
-            while (
-                position < fileSize.toInt() &&
-                position - start <= 256 &&
-                bytes[position].toInt() != 0
-            ) {
-                position++
+            var position = headerSize
+
+            if (version >= 7) {
+
+                val start = position
+
+                while (
+                    position < fileSize.toInt() &&
+                    position - start <= 256 &&
+                    bytes[position].toInt() != 0
+                ) {
+                    position++
+                }
+
+                if (
+                    position < fileSize.toInt() &&
+                    position > start
+                ) {
+                    unityVersion = String(
+                        bytes,
+                        start,
+                        position - start,
+                        Charsets.US_ASCII
+                    )
+
+                    position++
+                }
             }
 
             if (
-                position < fileSize.toInt() &&
-                position > start &&
-                position - start <= 256
+                version >= 8 &&
+                position.toLong() + 4 <= fileSize
             ) {
-                unityVersion = String(
-                    bytes,
-                    start,
-                    position - start,
-                    Charsets.US_ASCII
-                )
-
-                position++
+                targetPlatform = readInt(position, byteOrder)
+                position += 4
             }
-        }
 
-        if (
-            formatVersion >= 8 &&
-            position.toLong() + 4 <= fileSize
-        ) {
-            targetPlatform = ByteBuffer.wrap(
-                bytes,
-                position,
-                4
-            ).order(byteOrder).int.toLong()
-
-            position += 4
-        }
-
-        if (
-            formatVersion >= 13 &&
-            position < fileSize.toInt()
-        ) {
-            enableTypeTree = bytes[position].toInt() != 0
+            if (
+                version >= 13 &&
+                position < fileSize.toInt()
+            ) {
+                enableTypeTree =
+                    bytes[position].toInt() != 0
+            }
         }
 
         return SerializedFileHeader(
             metadataSize = metadataSize,
             fileSize = fileSize,
-            formatVersion = formatVersion,
+            formatVersion = version,
             dataOffset = dataOffset,
             endian = if (endianByte == 0) {
                 "Little-endian"
